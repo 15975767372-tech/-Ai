@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智创AI - 自媒体文案改写工具</title>
+    <style>
+        * {margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif;}
+        body {background: #f5f7fa; color: #333;}
+        .header {background: #fff; padding: 15px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center;}
+        .logo {font-size: 20px; font-weight: bold; color: #2563eb;}
+        .nav {display: flex; gap: 20px;}
+        .nav button {background: none; border: none; cursor: pointer; font-size: 14px; color: #666;}
+        .nav button.active {color: #2563eb; font-weight: bold;}
+        .container {max-width: 1000px; margin: 30px auto; padding: 0 20px;}
+        .card {background: #fff; border-radius: 12px; padding: 25px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); margin-bottom: 20px;}
+        .tabs {display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px;}
+        .tab-btn {padding: 8px 20px; border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 6px; cursor: pointer;}
+        .tab-btn.active {background: #2563eb; color: #fff; border-color: #2563eb;}
+        .input-box {width: 100%; min-height: 180px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; resize: vertical; font-size: 14px; margin-bottom: 15px;}
+        .input-box:focus {outline: none; border-color: #2563eb;}
+        .double-input {display: grid; grid-template-columns: 1fr 1fr; gap: 15px;}
+        .btn-primary {background: #2563eb; color: #fff; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 15px; width: 100%;}
+        .btn-primary:disabled {background: #93c5fd; cursor: not-allowed;}
+        .result-box {width: 100%; min-height: 180px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; margin-top: 15px; white-space: pre-wrap;}
+        .tip {font-size: 12px; color: #999; margin: 10px 0;}
+        .price-grid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 20px 0;}
+        .price-card {border: 2px solid #e5e7eb; border-radius: 12px; padding: 20px; text-align: center;}
+        .price-card.hot {border-color: #2563eb; position: relative;}
+        .price-card.hot::after {content: "推荐"; position: absolute; top: -12px; right: 20px; background: #2563eb; color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 10px;}
+        .price-title {font-size: 18px; font-weight: bold; margin-bottom: 10px;}
+        .price-num {font-size: 32px; color: #2563eb; font-weight: bold; margin: 10px 0;}
+        .price-desc {color: #666; font-size: 13px; margin-bottom: 15px;}
+        .pay-area {text-align: center; margin: 20px 0;}
+        .pay-codes {display: flex; justify-content: center; gap: 30px; margin: 20px 0;}
+        .pay-codes img {width: 150px; height: 150px; border: 1px solid #eee; border-radius: 8px; padding: 5px;}
+        .code-input {width: 300px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 6px; margin-right: 10px;}
+        .user-info {font-size: 13px; color: #666;}
+        .hidden {display: none;}
+        .loading {text-align: center; padding: 20px; color: #666;}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">智创AI</div>
+        <div class="nav">
+            <button class="active" onclick="switchTab('tool')">文案工具</button>
+            <button onclick="switchTab('price')">购买会员</button>
+            <button onclick="switchTab('user')">个人中心</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 工具页面 -->
+        <div id="tool-page" class="card">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchFunc('rewrite')">文章改写</button>
+                <button class="tab-btn" onclick="switchFunc('copy')">文案改写</button>
+                <button class="tab-btn" onclick="switchFunc('merge')">多文融合</button>
+            </div>
+
+            <div id="rewrite-func">
+                <textarea class="input-box" id="rewrite-input" placeholder="请输入需要改写的文章内容，AI将自动润色去重"></textarea>
+            </div>
+
+            <div id="copy-func" class="hidden">
+                <textarea class="input-box" id="copy-input" placeholder="请输入原始文案，一键生成爆款变体"></textarea>
+            </div>
+
+            <div id="merge-func" class="hidden">
+                <div class="double-input">
+                    <textarea class="input-box" id="merge-input1" placeholder="第一篇文章内容"></textarea>
+                    <textarea class="input-box" id="merge-input2" placeholder="第二篇同主题文章内容"></textarea>
+                </div>
+            </div>
+
+            <div class="tip" id="use-tip">当前剩余免费次数：<span id="free-count">1</span> 次</div>
+            <button class="btn-primary" id="generate-btn" onclick="generateContent()">一键生成</button>
+            
+            <div class="result-box" id="result-box" style="display: none;"></div>
+        </div>
+
+        <!-- 购买页面 -->
+        <div id="price-page" class="card hidden">
+            <h3 style="text-align: center; margin-bottom: 20px;">选择会员套餐</h3>
+            <div class="price-grid">
+                <div class="price-card">
+                    <div class="price-title">免费体验</div>
+                    <div class="price-num">0元</div>
+                    <div class="price-desc">可使用1次<br>体验全部功能</div>
+                </div>
+                <div class="price-card hot">
+                    <div class="price-title">季度卡</div>
+                    <div class="price-num">399元</div>
+                    <div class="price-desc">有效期90天<br>不限使用次数</div>
+                </div>
+                <div class="price-card">
+                    <div class="price-title">年度卡</div>
+                    <div class="price-num">999元</div>
+                    <div class="price-desc">有效期365天<br>不限使用次数<br>平均每天不到3元</div>
+                </div>
+            </div>
+
+            <div class="pay-area">
+                <h4>扫码付款后，联系客服获取兑换码</h4>
+                <div class="pay-codes">
+                    <div>
+                        < img src="wechat.jpg" alt="微信收款">
+                        <p style="font-size: 12px; margin-top: 5px;">微信支付</p >
+                    </div>
+                    <div>
+                        < img src="alipay.jpg" alt="支付宝收款">
+                        <p style="font-size: 12px; margin-top: 5px;">支付宝支付</p >
+                    </div>
+                </div>
+                <p style="font-size: 13px; color: #666;">付款后请备注「智创AI会员」，24小时内发放兑换码</p >
+                
+                <div style="margin-top: 30px;">
+                    <h4>已有兑换码？立即激活</h4>
+                    <input type="text" class="code-input" id="redeem-code" placeholder="请输入兑换码">
+                    <button class="btn-primary" style="width: auto; padding: 10px 25px;" onclick="redeemCode()">激活会员</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 个人中心 -->
+        <div id="user-page" class="card hidden">
+            <h3 style="margin-bottom: 20px;">个人中心</h3>
+            <div class="user-info">
+                <p>会员状态：<span id="vip-status">免费用户</span></p >
+                <p style="margin-top: 10px;">有效期至：<span id="vip-date">-</span></p >
+                <p style="margin-top: 10px;">剩余免费次数：<span id="user-free-count">1</span> 次</p >
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentFunc = 'rewrite';
+        let userData = {
+            freeCount: 1,
+            vipExpire: 0
+        };
+
+        // 初始化读取本地用户数据
+        function initUser() {
+            const saved = localStorage.getItem('zhichuang_user');
+            if (saved) {
+                userData = JSON.parse(saved);
+            }
+            updateUserDisplay();
+        }
+
+        // 更新用户信息显示
+        function updateUserDisplay() {
+            document.getElementById('free-count').textContent = userData.freeCount;
+            document.getElementById('user-free-count').textContent = userData.freeCount;
+            
+            const now = Date.now();
+            if (userData.vipExpire > now) {
+                const date = new Date(userData.vipExpire);
+                document.getElementById('vip-status').textContent = 'VIP会员';
+                document.getElementById('vip-date').textContent = date.toLocaleDateString();
+            } else {
+                document.getElementById('vip-status').textContent = '免费用户';
+                document.getElementById('vip-date').textContent = '-';
+            }
+        }
+
+        // 切换顶部导航
+        function switchTab(tab) {
+            document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('tool-page').classList.add('hidden');
+            document.getElementById('price-page').classList.add('hidden');
+            document.getElementById('user-page').classList.add('hidden');
+            document.getElementById(tab + '-page').classList.remove('hidden');
+        }
+
+        // 切换功能
+        function switchFunc(func) {
+            currentFunc = func;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('rewrite-func').classList.add('hidden');
+            document.getElementById('copy-func').classList.add('hidden');
+            document.getElementById('merge-func').classList.add('hidden');
+            document.getElementById(func + '-func').classList.remove('hidden');
+        }
+
+        // 检查是否可以使用
+        function checkCanUse() {
+            const now = Date.now();
+            if (userData.vipExpire > now) return true;
+            if (userData.freeCount > 0) return true;
+            alert('免费次数已用完，请购买会员后继续使用');
+            switchTab('price');
+            return false;
+        }
+
+        // 扣减次数
+        function deductUse() {
+            const now = Date.now();
+            if (userData.vipExpire > now) return;
+            userData.freeCount--;
+            localStorage.setItem('zhichuang_user', JSON.stringify(userData));
+            updateUserDisplay();
+        }
+
+        // 生成内容
+        async function generateContent() {
+            if (!checkCanUse()) return;
+
+            let inputText = '';
+            let prompt = '';
+
+            if (currentFunc === 'rewrite') {
+                inputText = document.getElementById('rewrite-input').value.trim();
+                prompt = '请对以下文章进行改写润色，保持原意不变，更换表述方式，做到AI去重，语句通顺自然：\n';
+            } else if (currentFunc === 'copy') {
+                inputText = document.getElementById('copy-input').value.trim();
+                prompt = '请将以下文案改写成爆款自媒体风格，增加吸引力，更换句式和用词，保留核心信息：\n';
+            } else if (currentFunc === 'merge') {
+                const text1 = document.getElementById('merge-input1').value.trim();
+                const text2 = document.getElementById('merge-input2').value.trim();
+                inputText = `第一篇：${text1}\n\n第二篇：${text2}`;
+                prompt = '请将以下两篇同主题文章融合成一篇全新的文章，整合信息，重新组织结构，语言通顺，保留全部核心内容：\n';
+            }
+
+            if (!inputText) {
+                alert('请输入内容后再生成');
+                return;
+            }
+
+            const btn = document.getElementById('generate-btn');
+            const resultBox = document.getElementById('result-box');
+            btn.disabled = true;
+            btn.textContent = '生成中...';
+            resultBox.style.display = 'block';
+            resultBox.textContent = '正在生成，请稍候...';
+
+            try {
+                const res = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        prompt: prompt + inputText
+                    })
+                });
+
+                const data = await res.json();
+                if (data.result) {
+                    resultBox.textContent = data.result;
+                    deductUse();
+                } else {
+                    resultBox.textContent = '生成失败：' + (data.error || '未知错误');
+                }
+            } catch (e) {
+                resultBox.textContent = '请求失败，请刷新页面重试';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '一键生成';
+            }
+        }
+
+        // 兑换码激活
+        async function redeemCode() {
+            const code = document.getElementById('redeem-code').value.trim();
+            if (!code) {
+                alert('请输入兑换码');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/verify-code', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({code: code})
+                });
+
+                const data = await res.json();
+                if (data.success) {
+                    const days = data.days;
+                    const now = Date.now();
+                    // 如果已经是会员，就在现有基础上加时间
+                    const currentExpire = userData.vipExpire > now ? userData.vipExpire : now;
+                    userData.vipExpire = currentExpire + days * 24 * 60 * 60 * 1000;
+                    localStorage.setItem('zhichuang_user', JSON.stringify(userData));
+                    updateUserDisplay();
+                    alert(`激活成功！会员有效期增加${days}天`);
+                    document.getElementById('redeem-code').value = '';
+                } else {
+                    alert('兑换码无效，请检查后重试');
+                }
+            } catch (e) {
+                alert('激活失败，请刷新重试');
+            }
+        }
+
+        // 页面加载初始化
+        initUser();
+    </script>
+</body>
+</html>
